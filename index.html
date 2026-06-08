@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§8. Лабораторная работа 1 — Наблюдение под микроскопом</title>
+<style>
+  :root {
+    --teal: #1F8B9A;
+    --teal-light: #E0F4F7;
+    --teal-dark: #156675;
+    --blue: #2E75B6;
+    --blue-light: #EBF3FB;
+    --orange: #E8773A;
+    --orange-light: #FEF0E7;
+    --green: #3A9E6F;
+    --green-light: #E8F6EE;
+    --purple: #7B4FA6;
+    --purple-light: #F0EAF8;
+    --gray: #F5F7FA;
+    --gray-border: #DDE3EA;
+    --text: #1A2332;
+    --text-muted: #6B7B8D;
+    --white: #FFFFFF;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #F0F4F8; color: var(--text); line-height: 1.6; }
+
+  /* TOP NAV */
+  .top-bar {
+    background: linear-gradient(135deg, var(--teal-dark), var(--teal));
+    color: white; padding: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .top-bar-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 14px 24px; }
+  .lab-badge { background: rgba(255,255,255,0.2); border-radius: 8px; padding: 4px 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; }
+  .top-bar h1 { font-size: 17px; font-weight: 700; flex: 1; }
+  .progress-bar-wrap { background: rgba(255,255,255,0.2); border-radius: 20px; height: 8px; width: 120px; }
+  .progress-bar-fill { background: white; height: 8px; border-radius: 20px; width: 0%; transition: width 0.5s ease; }
+  .progress-label { font-size: 12px; opacity: 0.85; white-space: nowrap; }
+
+  /* TABS */
+  .tabs-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 24px 0; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    padding: 10px 22px; border-radius: 10px 10px 0 0; border: none;
+    background: rgba(255,255,255,0.6); color: var(--text-muted); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.25s; border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active { background: white; color: var(--teal); border-bottom: 3px solid var(--teal); }
+  .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.85); }
+
+  /* MAIN LAYOUT */
+  .main { max-width: 1100px; margin: 0 auto; padding: 0 24px 48px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* CARD */
+  .card {
+    background: white; border-radius: var(--radius); padding: 28px 32px;
+    box-shadow: var(--shadow); margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+    padding-bottom: 16px; border-bottom: 2px solid var(--gray);
+  }
+  .card-icon {
+    width: 48px; height: 48px; border-radius: 12px; display: flex;
+    align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+  }
+  .card-icon.teal { background: var(--teal-light); }
+  .card-icon.orange { background: var(--orange-light); }
+  .card-icon.green { background: var(--green-light); }
+  .card-icon.purple { background: var(--purple-light); }
+  .card h2 { font-size: 20px; font-weight: 700; color: var(--text); }
+  .card h3 { font-size: 16px; font-weight: 700; color: var(--teal); margin-bottom: 12px; }
+
+  /* THEORY ACCORDION */
+  .accordion { border: 1.5px solid var(--gray-border); border-radius: 10px; overflow: hidden; }
+  .acc-item { border-bottom: 1px solid var(--gray-border); }
+  .acc-item:last-child { border-bottom: none; }
+  .acc-btn {
+    width: 100%; background: none; border: none; padding: 14px 18px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+    font-size: 15px; font-weight: 600; color: var(--text); text-align: left;
+    transition: background 0.2s;
+  }
+  .acc-btn:hover { background: var(--gray); }
+  .acc-btn .acc-icon { font-size: 18px; }
+  .acc-btn .acc-arrow { margin-left: auto; transition: transform 0.3s; font-size: 12px; color: var(--text-muted); }
+  .acc-btn.open .acc-arrow { transform: rotate(180deg); }
+  .acc-body { display: none; padding: 0 18px 18px 50px; color: var(--text); font-size: 14.5px; }
+  .acc-body.open { display: block; }
+  .acc-body p { margin-bottom: 10px; }
+  .acc-body ul { padding-left: 18px; }
+  .acc-body li { margin-bottom: 6px; }
+
+  /* MICROSCOPE SVG VIEWER */
+  .scope-viewer {
+    background: #0d1117; border-radius: 16px; padding: 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .scope-label { color: #6ee7f7; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .scope-circle {
+    width: 240px; height: 240px; border-radius: 50%;
+    border: 6px solid #2a4a5a;
+    background: radial-gradient(circle at 30% 30%, #1a3a4a 0%, #0a1a22 70%);
+    position: relative; overflow: hidden; cursor: pointer;
+    box-shadow: 0 0 40px rgba(110, 231, 247, 0.15), inset 0 0 60px rgba(0,0,0,0.5);
+  }
+  .scope-lens-shine {
+    position: absolute; top: 10%; left: 10%; width: 30%; height: 20%;
+    background: radial-gradient(ellipse, rgba(255,255,255,0.12) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .scope-controls { display: flex; gap: 8px; }
+  .scope-btn {
+    background: #1e3040; color: #6ee7f7; border: 1px solid #2a4a5a;
+    padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    font-weight: 600; transition: all 0.2s;
+  }
+  .scope-btn.active, .scope-btn:hover { background: var(--teal); color: white; border-color: var(--teal); }
+
+  /* STEPS */
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step {
+    display: flex; gap: 16px; align-items: flex-start;
+    background: var(--gray); border-radius: 12px; padding: 16px 18px;
+    border-left: 4px solid var(--teal-light); transition: all 0.3s; cursor: pointer;
+  }
+  .step.completed { background: var(--green-light); border-left-color: var(--green); }
+  .step.active { background: var(--teal-light); border-left-color: var(--teal); box-shadow: 0 2px 10px rgba(31,139,154,0.15); }
+  .step-num {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--teal-light);
+    color: var(--teal); font-weight: 700; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.completed .step-num { background: var(--green); color: white; }
+  .step.active .step-num { background: var(--teal); color: white; }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 600; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+  .step-desc { font-size: 13.5px; color: var(--text-muted); line-height: 1.5; }
+  .step-check { font-size: 20px; }
+  .step-btn {
+    margin-top: 8px; background: var(--teal); color: white; border: none;
+    padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.2s;
+  }
+  .step-btn:hover { background: var(--teal-dark); }
+
+  /* INFO BOXES */
+  .info-box {
+    border-radius: 10px; padding: 14px 18px; margin: 12px 0;
+    display: flex; gap: 12px; align-items: flex-start; font-size: 14px;
+  }
+  .info-box.tip { background: var(--teal-light); border-left: 4px solid var(--teal); }
+  .info-box.warn { background: var(--orange-light); border-left: 4px solid var(--orange); }
+  .info-box.fact { background: var(--purple-light); border-left: 4px solid var(--purple); }
+  .info-box-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .info-box-text strong { display: block; font-size: 13px; font-weight: 700; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+  /* MATERIALS */
+  .materials-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .material-item {
+    background: var(--gray); border-radius: 10px; padding: 14px;
+    text-align: center; font-size: 13px; font-weight: 500;
+    border: 1.5px solid var(--gray-border); transition: all 0.2s; cursor: default;
+  }
+  .material-item:hover { border-color: var(--teal); background: var(--teal-light); }
+  .material-item .mat-icon { font-size: 28px; display: block; margin-bottom: 6px; }
+
+  /* QUIZ */
+  .quiz-wrap { margin-top: 8px; }
+  .quiz-q { font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+  .quiz-options { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    padding: 12px 16px; border-radius: 10px; border: 2px solid var(--gray-border);
+    cursor: pointer; font-size: 14px; transition: all 0.2s; display: flex; align-items: center; gap: 10px;
+  }
+  .quiz-opt:hover:not(.disabled) { border-color: var(--teal); background: var(--teal-light); }
+  .quiz-opt.correct { border-color: var(--green); background: var(--green-light); color: var(--green); font-weight: 600; }
+  .quiz-opt.wrong { border-color: #e05252; background: #fef0f0; color: #c0392b; }
+  .quiz-opt.disabled { cursor: default; opacity: 0.7; }
+  .quiz-feedback { margin-top: 12px; padding: 12px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; display: none; }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: var(--green-light); color: var(--green); }
+  .quiz-feedback.wrong { background: #fef0f0; color: #c0392b; }
+  .quiz-next { margin-top: 10px; background: var(--teal); color: white; border: none; padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: none; }
+  .quiz-next.show { display: inline-block; }
+
+  /* COMPARISON TABLE */
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .compare-table th { background: var(--teal); color: white; padding: 10px 14px; text-align: left; font-weight: 600; }
+  .compare-table th:first-child { border-radius: 8px 0 0 0; }
+  .compare-table th:last-child { border-radius: 0 8px 0 0; }
+  .compare-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-border); }
+  .compare-table tr:nth-child(even) td { background: var(--gray); }
+  .compare-table tr:hover td { background: var(--teal-light); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge.yes { background: var(--green-light); color: var(--green); }
+  .badge.no { background: #fef0f0; color: #c0392b; }
+
+  /* GRID LAYOUT */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* RESULT BANNER */
+  .result-banner {
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    color: white; border-radius: 14px; padding: 24px 28px; text-align: center;
+    display: none; margin-top: 20px;
+  }
+  .result-banner.show { display: block; }
+  .result-banner h3 { font-size: 22px; margin-bottom: 8px; }
+  .result-banner p { opacity: 0.9; font-size: 15px; }
+  .stars { font-size: 32px; letter-spacing: 4px; margin-bottom: 8px; }
+
+  /* FLOATING HELP */
+  .hint-tag {
+    display: inline-block; background: var(--teal); color: white;
+    font-size: 11px; padding: 2px 8px; border-radius: 20px;
+    font-weight: 700; margin-left: 8px; vertical-align: middle;
+  }
+
+  /* SECTION DIVIDER */
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin: 28px 0 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--gray-border); }
+
+  /* ANIMATION */
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+  /* SVG Cells */
+  .cell-svg { width: 100%; max-width: 320px; margin: 0 auto; display: block; }
+
+  /* Breadcrumb */
+  .breadcrumb { font-size: 13px; color: var(--text-muted); padding: 12px 0 4px; }
+  .breadcrumb span { color: var(--teal); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <div class="lab-badge">§ 8</div>
+    <h1>Лабораторная работа 1 — Наблюдение под микроскопом</h1>
+    <div class="progress-label" id="progressLabel">Прогресс: 0%</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+  </div>
+</div>
+
+<div class="tabs-wrap">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(0)">🌾 Сенная палочка</button>
+    <button class="tab-btn" onclick="switchTab(1)">🌿 Сине-зелёная водоросль</button>
+    <button class="tab-btn" onclick="switchTab(2)">📊 Сравнение</button>
+    <button class="tab-btn" onclick="switchTab(3)">✅ Тест</button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ===== TAB 1: СЕННАЯ ПАЛОЧКА ===== -->
+<div class="tab-panel active" id="tab0">
+  <div class="breadcrumb">Лабораторная работа 1 → <span>Наблюдение под микроскопом сенной палочки</span></div>
+
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon teal">🔬</div>
+      <div><h2>1. Наблюдение под микроскопом сенной палочки</h2></div>
+    </div>
+
+    <div class="section-title">Теория</div>
+    <div class="accordion" id="acc1">
+      <div class="acc-item">
+        <button class="acc-btn" onclick="toggleAcc(this)">
+          <span class="acc-icon">🦠</span> Что такое сенная палочка?
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-body">
+          <p><strong>Сенная палочка</strong> (<em>Bacillus subtilis</em>) — широко распространённая почвенная бактерия. Она относится к <strong>прокариотам</strong>: её клетки не имеют оформленного ядра.</p>
+          <p>Форма клеток — палочковидная (отсюда и название «палочка»). Длина клетки: 2–5 мкм. Бактерии активно двигаются с помощью жгутиков.</p>
+          <div class="info-box fact">
+            <span class="info-box-icon">💡</span>
+            <div class="info-box-text"><strong>Интересный факт</strong>Сенная палочка — первый организм, у которого изучили генетическую трансформацию. Именно на ней открыли, что ДНК является носителем наследственности.</div>
+          </div>
+        </div>
+      </div>
+      <div class="acc-item">
+        <button class="acc-btn" onclick="toggleAcc(this)">
+          <span class="acc-icon">🧬</span> Строение прокариотической клетки
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-body">
+          <svg viewBox="0 0 340 180" class="cell-svg" style="max-width:340px; background:#f8fbfc; border-radius:12px; border:1.5px solid #dde3ea;">
+            <!-- Клеточная стенка -->
+            <ellipse cx="170" cy="90" rx="140" ry="60" fill="none" stroke="#1F8B9A" stroke-width="10" opacity="0.4"/>
+            <!-- Мембрана -->
+            <ellipse cx="170" cy="90" rx="130" ry="52" fill="#e0f4f7" stroke="#1F8B9A" stroke-width="2.5"/>
+            <!-- Нуклеоид (ДНК без оболочки) -->
+            <ellipse cx="170" cy="90" rx="42" ry="28" fill="none" stroke="#e8773a" stroke-width="2" stroke-dasharray="5,3"/>
+            <text x="170" y="95" text-anchor="middle" font-size="10" fill="#e8773a" font-weight="600">ДНК (нуклеоид)</text>
+            <!-- Рибосомы -->
+            <circle cx="115" cy="75" r="5" fill="#7B4FA6" opacity="0.7"/>
+            <circle cx="128" cy="110" r="5" fill="#7B4FA6" opacity="0.7"/>
+            <circle cx="220" cy="70" r="5" fill="#7B4FA6" opacity="0.7"/>
+            <circle cx="210" cy="112" r="5" fill="#7B4FA6" opacity="0.7"/>
+            <circle cx="155" cy="130" r="4" fill="#7B4FA6" opacity="0.7"/>
+            <!-- Жгутики -->
+            <path d="M310,60 Q330,40 320,20 Q310,5 325,0" stroke="#3A9E6F" stroke-width="2" fill="none"/>
+            <path d="M310,90 Q340,80 345,60 Q350,40 340,30" stroke="#3A9E6F" stroke-width="2" fill="none"/>
+            <path d="M310,115 Q335,115 340,100 Q345,85 335,75" stroke="#3A9E6F" stroke-width="2" fill="none"/>
+            <!-- Подписи -->
+            <text x="10" y="35" font-size="10" fill="#1F8B9A" font-weight="600">Клеточная стенка</text>
+            <line x1="55" y1="37" x2="55" y2="52" stroke="#1F8B9A" stroke-width="1.5"/>
+            <text x="10" y="155" font-size="10" fill="#7B4FA6" font-weight="600">Рибосомы</text>
+            <line x1="30" y1="149" x2="115" y2="112" stroke="#7B4FA6" stroke-width="1" stroke-dasharray="3,2"/>
+            <text x="230" y="165" font-size="10" fill="#3A9E6F" font-weight="600">Жгутики</text>
+            <line x1="265" y1="158" x2="312" y2="110" stroke="#3A9E6F" stroke-width="1" stroke-dasharray="3,2"/>
+          </svg>
+          <p style="margin-top:12px">Прокариотическая клетка <strong>не имеет ядра</strong> — ДНК свободно лежит в цитоплазме в виде <strong>нуклеоида</strong>. Также отсутствуют митохондрии, ЭПС и другие мембранные органоиды. Есть только <strong>рибосомы</strong> и <strong>клеточная стенка</strong>.</p>
+        </div>
+      </div>
+      <div class="acc-item">
+        <button class="acc-btn" onclick="toggleAcc(this)">
+          <span class="acc-icon">🏃</span> Движение и споры
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-body">
+          <p>Сенная палочка активно передвигается с помощью <strong>жгутиков</strong> — тонких белковых нитей. Под микроскопом хорошо видно, как бактерии плавают в жидкости.</p>
+          <p>При неблагоприятных условиях (нехватка питания, засыхание) клетки образуют <strong>споры</strong> — плотные овальные тельца, устойчивые к нагреванию и высыханию.</p>
+          <div class="info-box warn">
+            <span class="info-box-icon">⚠️</span>
+            <div class="info-box-text"><strong>Важно знать</strong>Споры сенной палочки выдерживают кипячение (100°C) до 30 минут! Именно это открытие опровергло теорию самозарождения жизни.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Оборудование и материалы</div>
+    <div class="materials-grid">
+      <div class="material-item"><span class="mat-icon">🔬</span>Микроскоп</div>
+      <div class="material-item"><span class="mat-icon">🌾</span>Сенная вытяжка</div>
+      <div class="material-item"><span class="mat-icon">💧</span>Метиленовая синька</div>
+      <div class="material-item"><span class="mat-icon">🧫</span>Предм. стекло</div>
+      <div class="material-item"><span class="mat-icon">🪟</span>Покр. стекло</div>
+      <div class="material-item"><span class="mat-icon">💉</span>Пипетка</div>
+    </div>
+
+    <div class="info-box tip" style="margin-top:16px">
+      <span class="info-box-icon">💡</span>
+      <div class="info-box-text"><strong>Как приготовить вытяжку заранее</strong>Положите сено в колбу, залейте водой, прокипятите 15 мин., отфильтруйте и оставьте при 20–25°C на 3–5 дней. На поверхности образуется плёнка с бактериями.</div>
+    </div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon orange">📋</div>
+      <div><h2>Ход работы</h2></div>
+    </div>
+    <div class="steps" id="steps1">
+      <div class="step active" id="step1_1">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Положите сено в колбу</div>
+          <div class="step-desc">Поместите несколько кусочков сухого сена в колбу, залейте водой и закройте горлышко ватой.</div>
+          <button class="step-btn" onclick="completeStep('step1_1','step1_2',1)">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🧪</div>
+      </div>
+      <div class="step" id="step1_2">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Прокипятите 15 минут</div>
+          <div class="step-desc">Прокипятите смесь в колбе — это уничтожит вегетативные клетки, но не споры. Отфильтруйте и оставьте при 20–25°C на несколько дней.</div>
+          <button class="step-btn" onclick="completeStep('step1_2','step1_3',1)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🔥</div>
+      </div>
+      <div class="step" id="step1_3">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Соберите плёнку с поверхности</div>
+          <div class="step-desc">Стеклянной трубочкой или пипеткой осторожно соберите немного плёнки, образовавшейся на поверхности раствора.</div>
+          <button class="step-btn" onclick="completeStep('step1_3','step1_4',1)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🫧</div>
+      </div>
+      <div class="step" id="step1_4">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Приготовьте препарат</div>
+          <div class="step-desc">Поместите каплю на предметное стекло и накройте покровным. Добавьте каплю метиленовой синьки сбоку под стекло — она окрасит бактерии.</div>
+          <button class="step-btn" onclick="completeStep('step1_4','step1_5',1)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🔭</div>
+      </div>
+      <div class="step" id="step1_5">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">Наблюдайте под микроскопом</div>
+          <div class="step-desc">Рассмотрите препарат сначала при малом, затем при большом увеличении. Найдите подвижные палочки-бактерии и овальные споры.</div>
+          <button class="step-btn" onclick="completeStep('step1_5',null,1)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">👁</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MICROSCOPE VIEWER -->
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon teal">🔭</div>
+      <div><h2>Вид в микроскоп <span class="hint-tag">интерактив</span></h2></div>
+    </div>
+    <div class="two-col">
+      <div class="scope-viewer">
+        <div class="scope-label">Окуляр микроскопа</div>
+        <div class="scope-circle" id="scopeCircle1">
+          <div class="scope-lens-shine"></div>
+          <svg id="scopeSVG1" viewBox="0 0 240 240" width="228" height="228">
+            <defs>
+              <radialGradient id="bg1" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#1a4a2e"/>
+                <stop offset="100%" stop-color="#0a2010"/>
+              </radialGradient>
+            </defs>
+            <circle cx="120" cy="120" r="120" fill="url(#bg1)"/>
+            <!-- Бактерии -->
+            <g id="bacteria-group">
+              <ellipse cx="80" cy="100" rx="18" ry="6" fill="#a8e6c0" opacity="0.9" transform="rotate(-20,80,100)">
+                <animateTransform attributeName="transform" type="translate" values="0,0;3,-2;0,1;-2,2;0,0" dur="3s" repeatCount="indefinite"/>
+              </ellipse>
+              <ellipse cx="140" cy="80" rx="18" ry="6" fill="#a8e6c0" opacity="0.85" transform="rotate(10,140,80)">
+                <animateTransform attributeName="transform" type="translate" values="0,0;-2,3;1,-1;2,1;0,0" dur="2.5s" repeatCount="indefinite"/>
+              </ellipse>
+              <ellipse cx="160" cy="150" rx="18" ry="6" fill="#a8e6c0" opacity="0.9" transform="rotate(35,160,150)">
+                <animateTransform attributeName="transform" type="translate" values="0,0;2,2;-1,-2;1,1;0,0" dur="3.5s" repeatCount="indefinite"/>
+              </ellipse>
+              <ellipse cx="90" cy="160" rx="16" ry="5" fill="#a8e6c0" opacity="0.8" transform="rotate(-10,90,160)">
+                <animateTransform attributeName="transform" type="translate" values="0,0;-1,3;2,-1;-1,0;0,0" dur="2.8s" repeatCount="indefinite"/>
+              </ellipse>
+              <ellipse cx="120" cy="120" rx="18" ry="6" fill="#c5f0d5" opacity="0.9">
+                <animateTransform attributeName="transform" type="translate" values="0,0;1,-2;3,1;0,3;0,0" dur="4s" repeatCount="indefinite"/>
+              </ellipse>
+              <!-- Споры -->
+              <ellipse cx="100" cy="130" rx="9" ry="7" fill="#f0e68c" opacity="0.85"/>
+              <ellipse cx="170" cy="110" rx="9" ry="7" fill="#f0e68c" opacity="0.8"/>
+            </g>
+          </svg>
+        </div>
+        <div class="scope-controls">
+          <button class="scope-btn active" onclick="setMag(1,'x40')">×40</button>
+          <button class="scope-btn" onclick="setMag(1,'x100')">×100</button>
+          <button class="scope-btn" onclick="setMag(1,'x400')">×400</button>
+        </div>
+        <div class="scope-label" id="scopeInfo1" style="color:#a8e6c0;font-size:12px;text-align:center">
+          Видны: подвижные бактерии 🟢 и споры 🟡
+        </div>
+      </div>
+      <div>
+        <h3>Что вы видите?</h3>
+        <div class="info-box tip" style="margin-bottom:12px">
+          <span class="info-box-icon">🟢</span>
+          <div class="info-box-text"><strong>Зелёные палочки</strong>Это вегетативные клетки <em>Bacillus subtilis</em>. Они активно двигаются — это хорошо видно при ×400.</div>
+        </div>
+        <div class="info-box warn">
+          <span class="info-box-icon">🟡</span>
+          <div class="info-box-text"><strong>Жёлтые овальные тельца</strong>Это <strong>споры</strong>. Они неподвижны и значительно плотнее вегетативных клеток.</div>
+        </div>
+        <div class="info-box fact">
+          <span class="info-box-icon">🔵</span>
+          <div class="info-box-text"><strong>После окрашивания синькой</strong>Метиленовая синька проникает в клетки и делает их хорошо различимыми на тёмном фоне.</div>
+        </div>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:12px">
+          Нажмите на кнопки увеличения, чтобы увидеть разный масштаб.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB 2: СИНЕ-ЗЕЛЁНАЯ ВОДОРОСЛЬ ===== -->
+<div class="tab-panel" id="tab1">
+  <div class="breadcrumb">Лабораторная работа 1 → <span>Наблюдение под микроскопом сине-зелёной водоросли</span></div>
+
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon green">🌿</div>
+      <div><h2>2. Наблюдение под микроскопом сине-зелёной водоросли</h2></div>
+    </div>
+
+    <div class="section-title">Теория</div>
+    <div class="accordion">
+      <div class="acc-item">
+        <button class="acc-btn" onclick="toggleAcc(this)">
+          <span class="acc-icon">🌊</span> Что такое сине-зелёные водоросли?
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-body">
+          <p><strong>Сине-зелёные водоросли</strong> (цианобактерии) — это <strong>прокариоты</strong>, несмотря на то что их называют водорослями. Они не имеют оформленного ядра и хлоропластов.</p>
+          <p>Цвет обусловлен двумя пигментами: зелёным <strong>хлорофиллом</strong> и синим <strong>фикоцианином</strong>. Их смешение даёт характерный сине-зелёный оттенок.</p>
+          <div class="info-box fact">
+            <span class="info-box-icon">🌍</span>
+            <div class="info-box-text"><strong>Роль в истории Земли</strong>Именно цианобактерии около 2,5 млрд лет назад насытили атмосферу кислородом, создав условия для появления многоклеточных организмов.</div>
+          </div>
+        </div>
+      </div>
+      <div class="acc-item">
+        <button class="acc-btn" onclick="toggleAcc(this)">
+          <span class="acc-icon">🧱</span> Строение и организация клеток
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-body">
+          <svg viewBox="0 0 340 160" class="cell-svg" style="max-width:340px; background:#f0f8f4; border-radius:12px; border:1.5px solid #dde3ea;">
+            <!-- Нить из клеток -->
+            <rect x="20" y="55" width="50" height="50" rx="8" fill="#a8d8b0" stroke="#3A9E6F" stroke-width="2"/>
+            <rect x="75" y="55" width="50" height="50" rx="8" fill="#a8d8b0" stroke="#3A9E6F" stroke-width="2"/>
+            <rect x="130" y="55" width="50" height="50" rx="8" fill="#c8e8cc" stroke="#3A9E6F" stroke-width="2"/>
+            <rect x="185" y="55" width="50" height="50" rx="8" fill="#a8d8b0" stroke="#3A9E6F" stroke-width="2"/>
+            <rect x="240" y="55" width="50" height="50" rx="8" fill="#a8d8b0" stroke="#3A9E6F" stroke-width="2"/>
+            <!-- ДНК (без оболочки) -->
+            <ellipse cx="45" cy="80" rx="12" ry="8" fill="none" stroke="#e8773a" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <ellipse cx="100" cy="80" rx="12" ry="8" fill="none" stroke="#e8773a" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <ellipse cx="155" cy="80" rx="12" ry="8" fill="none" stroke="#e8773a" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <ellipse cx="210" cy="80" rx="12" ry="8" fill="none" stroke="#e8773a" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <ellipse cx="265" cy="80" rx="12" ry="8" fill="none" stroke="#e8773a" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <!-- Подписи -->
+            <text x="45" y="128" text-anchor="middle" font-size="9" fill="#3A9E6F" font-weight="600">Клетка</text>
+            <text x="155" y="128" text-anchor="middle" font-size="9" fill="#3A9E6F" font-weight="600">Перегородка</text>
+            <text x="155" y="142" text-anchor="middle" font-size="9" fill="#3A9E6F">(без ядра!)</text>
+            <text x="200" y="25" text-anchor="middle" font-size="10" fill="#e8773a" font-weight="600">ДНК-нуклеоид</text>
+            <line x1="210" y1="28" x2="210" y2="72" stroke="#e8773a" stroke-width="1.2" stroke-dasharray="3,2"/>
+            <text x="20" y="20" font-size="10" fill="#3A9E6F" font-weight="700">← Нить цианобактерии</text>
+          </svg>
+          <p style="margin-top:12px">Клетки цианобактерий объединены в <strong>нити (трихомы)</strong>. Каждая клетка — прокариот: нет ядра, нет хлоропластов. Фотосинтез происходит прямо на внутренних мембранах цитоплазмы.</p>
+          <ul style="margin-top:8px">
+            <li>Нет ядра → прокариот</li>
+            <li>Нет хлоропластов → пигменты в цитоплазме</li>
+            <li>Есть клеточная стенка (пептидогликан)</li>
+            <li>Способны к фотосинтезу и фиксации азота</li>
+          </ul>
+        </div>
+      </div>
+      <div class="acc-item">
+        <button class="acc-btn" onclick="toggleAcc(this)">
+          <span class="acc-icon">☢️</span> Цветение воды и экология
+          <span class="acc-arrow">▼</span>
+        </button>
+        <div class="acc-body">
+          <p>При избытке питательных веществ (фосфор, азот) цианобактерии стремительно размножаются — происходит <strong>«цветение воды»</strong>. Вода приобретает зелёный или голубовато-зелёный оттенок.</p>
+          <div class="info-box warn">
+            <span class="info-box-icon">⚠️</span>
+            <div class="info-box-text"><strong>Опасность!</strong>Некоторые цианобактерии выделяют токсины, опасные для животных и людей. Купаться в водоёмах при цветении воды запрещено.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Материалы и оборудование</div>
+    <div class="materials-grid">
+      <div class="material-item"><span class="mat-icon">🔬</span>Микроскоп</div>
+      <div class="material-item"><span class="mat-icon">🐟</span>Плёнка с акв. стенок</div>
+      <div class="material-item"><span class="mat-icon">🧫</span>Предм. стекло</div>
+      <div class="material-item"><span class="mat-icon">🪟</span>Покр. стекло</div>
+      <div class="material-item"><span class="mat-icon">🔧</span>Игла или пинцет</div>
+    </div>
+  </div>
+
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon green">📋</div>
+      <div><h2>Ход работы</h2></div>
+    </div>
+    <div class="steps" id="steps2">
+      <div class="step active" id="step2_1">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Снимите плёнку с аквариума</div>
+          <div class="step-desc">Иглой или пинцетом аккуратно снимите тонкую плёнку, образованную водорослями на стенках аквариума или на дне лужи.</div>
+          <button class="step-btn" onclick="completeStep('step2_1','step2_2',2)">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🎣</div>
+      </div>
+      <div class="step" id="step2_2">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Приготовьте препарат</div>
+          <div class="step-desc">Поместите плёнку в каплю воды на предметное стекло, расправьте её иглой и накройте покровным стеклом.</div>
+          <button class="step-btn" onclick="completeStep('step2_2','step2_3',2)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🧫</div>
+      </div>
+      <div class="step" id="step2_3">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Наблюдение при малом увеличении</div>
+          <div class="step-desc">Рассмотрите препарат при малом объективе. Обратите внимание: плёнка состоит из многочисленных переплетённых нитей.</div>
+          <button class="step-btn" onclick="completeStep('step2_3','step2_4',2)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">🔍</div>
+      </div>
+      <div class="step" id="step2_4">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Наблюдение при большом увеличении</div>
+          <div class="step-desc">Переключитесь на большой объектив. Рассмотрите отдельную нить: она состоит из клеток сине-зелёного цвета, у которых нет ядра и хлоропластов.</div>
+          <button class="step-btn" onclick="completeStep('step2_4',null,2)" style="display:none">✓ Выполнил</button>
+        </div>
+        <div class="step-check">👁</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon green">🔭</div>
+      <div><h2>Вид в микроскоп <span class="hint-tag">интерактив</span></h2></div>
+    </div>
+    <div class="two-col">
+      <div class="scope-viewer">
+        <div class="scope-label">Окуляр микроскопа</div>
+        <div class="scope-circle">
+          <div class="scope-lens-shine"></div>
+          <svg viewBox="0 0 240 240" width="228" height="228">
+            <defs>
+              <radialGradient id="bg2" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#0d2a1a"/>
+                <stop offset="100%" stop-color="#050f08"/>
+              </radialGradient>
+            </defs>
+            <circle cx="120" cy="120" r="120" fill="url(#bg2)"/>
+            <!-- Нити цианобактерий -->
+            <path d="M20,80 Q60,60 100,80 Q140,100 180,80 Q210,65 230,75" stroke="#4dd6a0" stroke-width="5" fill="none" opacity="0.9"/>
+            <path d="M10,110 Q50,95 90,110 Q130,125 170,108 Q200,95 235,105" stroke="#3ec490" stroke-width="5" fill="none" opacity="0.85"/>
+            <path d="M15,145 Q55,130 100,148 Q145,165 190,145 Q215,132 235,140" stroke="#5adaa8" stroke-width="5" fill="none" opacity="0.9"/>
+            <path d="M30,170 Q80,160 130,172 Q170,182 210,168" stroke="#4dd6a0" stroke-width="4" fill="none" opacity="0.7"/>
+            <!-- Клеточные перегородки на нити 1 -->
+            <line x1="50" y1="73" x2="54" y2="87" stroke="#2a8a60" stroke-width="1.5" opacity="0.8"/>
+            <line x1="80" y1="73" x2="84" y2="87" stroke="#2a8a60" stroke-width="1.5" opacity="0.8"/>
+            <line x1="110" y1="77" x2="114" y2="91" stroke="#2a8a60" stroke-width="1.5" opacity="0.8"/>
+            <line x1="140" y1="76" x2="144" y2="90" stroke="#2a8a60" stroke-width="1.5" opacity="0.8"/>
+            <line x1="170" y1="73" x2="174" y2="87" stroke="#2a8a60" stroke-width="1.5" opacity="0.8"/>
+          </svg>
+        </div>
+        <div class="scope-controls">
+          <button class="scope-btn active">×40</button>
+          <button class="scope-btn">×100</button>
+          <button class="scope-btn">×400</button>
+        </div>
+        <div class="scope-label" style="color:#4dd6a0;font-size:12px;text-align:center">
+          Видны: нити клеток сине-зелёного цвета
+        </div>
+      </div>
+      <div>
+        <h3>Что вы видите?</h3>
+        <div class="info-box tip" style="margin-bottom:12px">
+          <span class="info-box-icon">🟢</span>
+          <div class="info-box-text"><strong>Нити (трихомы)</strong>Каждая нить — это цепочка клеток. При ×40 видна общая структура, при ×400 — отдельные клетки.</div>
+        </div>
+        <div class="info-box fact">
+          <span class="info-box-icon">🔬</span>
+          <div class="info-box-text"><strong>Отличие от зелёных водорослей</strong>У зелёных водорослей (эукариотов) есть ядро и хлоропласты. У сине-зелёных — ничего этого нет. Пигменты распределены прямо в цитоплазме.</div>
+        </div>
+        <div class="info-box warn">
+          <span class="info-box-icon">🚫</span>
+          <div class="info-box-text"><strong>Ядра нет!</strong>Сколько бы вы ни увеличивали изображение, ядра в клетках цианобактерии вы не найдёте — они прокариоты.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB 3: СРАВНЕНИЕ ===== -->
+<div class="tab-panel" id="tab2">
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon purple">📊</div>
+      <div><h2>Сравнение: сенная палочка и сине-зелёная водоросль</h2></div>
+    </div>
+    <table class="compare-table">
+      <thead><tr><th>Признак</th><th>Сенная палочка</th><th>Сине-зелёная водоросль</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Тип организации</strong></td><td>Прокариот</td><td>Прокариот</td></tr>
+        <tr><td><strong>Оформленное ядро</strong></td><td><span class="badge no">Нет</span></td><td><span class="badge no">Нет</span></td></tr>
+        <tr><td><strong>ДНК</strong></td><td>В нуклеоиде (цитоплазма)</td><td>В нуклеоиде (цитоплазма)</td></tr>
+        <tr><td><strong>Рибосомы</strong></td><td><span class="badge yes">Есть</span></td><td><span class="badge yes">Есть</span></td></tr>
+        <tr><td><strong>Митохондрии</strong></td><td><span class="badge no">Нет</span></td><td><span class="badge no">Нет</span></td></tr>
+        <tr><td><strong>Хлоропласты</strong></td><td><span class="badge no">Нет</span></td><td><span class="badge no">Нет (пигменты в цитоплазме)</span></td></tr>
+        <tr><td><strong>Клеточная стенка</strong></td><td><span class="badge yes">Есть</span></td><td><span class="badge yes">Есть</span></td></tr>
+        <tr><td><strong>Фотосинтез</strong></td><td><span class="badge no">Нет</span></td><td><span class="badge yes">Да</span></td></tr>
+        <tr><td><strong>Движение</strong></td><td>С помощью жгутиков</td><td>Скользящее (нет жгутиков)</td></tr>
+        <tr><td><strong>Форма</strong></td><td>Одиночные палочки</td><td>Нити из клеток</td></tr>
+        <tr><td><strong>Споры</strong></td><td><span class="badge yes">Образует</span></td><td>Покоящиеся клетки</td></tr>
+        <tr><td><strong>Среда обитания</strong></td><td>Почва, гниющее сено</td><td>Вода, аквариумы, лужи</td></tr>
+      </tbody>
+    </table>
+
+    <div class="section-title" style="margin-top:24px">Ключевые выводы</div>
+    <div class="two-col">
+      <div class="info-box tip">
+        <span class="info-box-icon">✅</span>
+        <div class="info-box-text"><strong>Общее у обоих</strong>Оба организма — <strong>прокариоты</strong>: нет ядра, нет мембранных органоидов. ДНК находится свободно в цитоплазме (нуклеоид). Есть рибосомы и клеточная стенка.</div>
+      </div>
+      <div class="info-box fact">
+        <span class="info-box-icon">🔄</span>
+        <div class="info-box-text"><strong>Главное различие</strong>Сине-зелёные водоросли способны к <strong>фотосинтезу</strong>, сенная палочка — нет. Цианобактерии производят кислород, внося огромный вклад в экосистему.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB 4: ТЕСТ ===== -->
+<div class="tab-panel" id="tab3">
+  <div class="card fade-in">
+    <div class="card-header">
+      <div class="card-icon orange">✅</div>
+      <div><h2>Проверь себя — Тест</h2></div>
+    </div>
+
+    <div id="quiz-container">
+      <!-- Q1 -->
+      <div class="quiz-wrap" id="q1" style="margin-bottom:28px; padding-bottom:28px; border-bottom:1px solid var(--gray-border)">
+        <div class="quiz-q">1. Сенная палочка (<em>Bacillus subtilis</em>) относится к:</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQ(this,'q1',false)"><span>А</span> Эукариотам — имеет оформленное ядро</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q1',true)"><span>Б</span> Прокариотам — не имеет оформленного ядра</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q1',false)"><span>В</span> Грибам — имеет хитиновую оболочку</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q1',false)"><span>Г</span> Растениям — способна к фотосинтезу</div>
+        </div>
+        <div class="quiz-feedback" id="fb_q1"></div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="quiz-wrap" id="q2" style="margin-bottom:28px; padding-bottom:28px; border-bottom:1px solid var(--gray-border)">
+        <div class="quiz-q">2. Что такое споры у сенной палочки?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQ(this,'q2',false)"><span>А</span> Органоиды движения</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q2',false)"><span>Б</span> Органоиды синтеза белка</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q2',true)"><span>В</span> Плотные устойчивые структуры, образующиеся при неблагоприятных условиях</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q2',false)"><span>Г</span> Форма полового размножения</div>
+        </div>
+        <div class="quiz-feedback" id="fb_q2"></div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="quiz-wrap" id="q3" style="margin-bottom:28px; padding-bottom:28px; border-bottom:1px solid var(--gray-border)">
+        <div class="quiz-q">3. Почему сине-зелёные водоросли называют прокариотами, а не настоящими водорослями?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQ(this,'q3',false)"><span>А</span> Они не живут в воде</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q3',true)"><span>Б</span> У них нет оформленного ядра и хлоропластов</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q3',false)"><span>В</span> Они не способны к фотосинтезу</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q3',false)"><span>Г</span> У них нет клеточной стенки</div>
+        </div>
+        <div class="quiz-feedback" id="fb_q3"></div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="quiz-wrap" id="q4" style="margin-bottom:28px; padding-bottom:28px; border-bottom:1px solid var(--gray-border)">
+        <div class="quiz-q">4. Для чего в лаборатории используют метиленовую синьку?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQ(this,'q4',false)"><span>А</span> Для уничтожения бактерий</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q4',false)"><span>Б</span> Для питания бактерий</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q4',true)"><span>В</span> Для окрашивания клеток, чтобы они стали лучше видны под микроскопом</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q4',false)"><span>Г</span> Для определения pH среды</div>
+        </div>
+        <div class="quiz-feedback" id="fb_q4"></div>
+      </div>
+
+      <!-- Q5 -->
+      <div class="quiz-wrap" id="q5" style="margin-bottom:28px; padding-bottom:28px; border-bottom:1px solid var(--gray-border)">
+        <div class="quiz-q">5. Какие органоиды есть у обоих исследуемых прокариотов?</div>
+        <div class="quiz-options">
+          <div class="quiz-opt" onclick="checkQ(this,'q5',false)"><span>А</span> Митохондрии и хлоропласты</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q5',false)"><span>Б</span> Ядро и эндоплазматическая сеть</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q5',true)"><span>В</span> Рибосомы и клеточная стенка</div>
+          <div class="quiz-opt" onclick="checkQ(this,'q5',false)"><span>Г</span> Вакуоль и комплекс Гольджи</div>
+        </div>
+        <div class="quiz-feedback" id="fb_q5"></div>
+      </div>
+    </div>
+
+    <div class="result-banner" id="resultBanner">
+      <div class="stars" id="resultStars">⭐⭐⭐</div>
+      <h3 id="resultTitle">Отлично!</h3>
+      <p id="resultText">Вы ответили правильно на все вопросы!</p>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ----- TABS -----
+function switchTab(idx) {
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+}
+
+// ----- ACCORDION -----
+function toggleAcc(btn) {
+  const body = btn.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  btn.classList.toggle('open', !isOpen);
+  body.classList.toggle('open', !isOpen);
+  updateProgress();
+}
+
+// ----- STEPS -----
+let completedSteps = new Set();
+function completeStep(currentId, nextId, labNum) {
+  const current = document.getElementById(currentId);
+  current.classList.remove('active');
+  current.classList.add('completed');
+  current.querySelector('.step-btn').style.display = 'none';
+  current.querySelector('.step-num').textContent = '✓';
+  completedSteps.add(currentId);
+
+  if (nextId) {
+    const next = document.getElementById(nextId);
+    next.classList.add('active');
+    const btn = next.querySelector('.step-btn');
+    if (btn) btn.style.display = 'inline-flex';
+    next.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  updateProgress();
+}
+
+// ----- QUIZ -----
+let quizAnswers = {};
+let quizTotal = 5;
+const correctFeedback = [
+  "Верно! Bacillus subtilis — классический прокариот. Её ДНК находится в нуклеоиде без ядерной оболочки.",
+  "Правильно! Споры — это форма выживания бактерий. Они невероятно устойчивы и могут сохраняться тысячи лет.",
+  "Точно! Несмотря на название «водоросли», цианобактерии — прокариоты без ядра и без хлоропластов.",
+  "Верно! Краситель делает прозрачные клетки видимыми. Метиленовая синька — один из самых популярных красителей в микробиологии.",
+  "Правильно! Рибосомы (для синтеза белка) и клеточная стенка (защита) — есть у всех прокариотов."
+];
+const wrongFeedback = [
+  "Неверно. Сенная палочка — прокариот. У неё нет оформленного ядра, нет митохондрий и других мембранных органоидов.",
+  "Неверно. Споры — это формы покоя, не органоиды. Они образуются при засухе или нехватке питательных веществ.",
+  "Неверно. Главное отличие — отсутствие ядра. Именно это делает их прокариотами, а не настоящими водорослями.",
+  "Неверно. Краситель не убивает бактерий — он проникает в клетки и окрашивает их, делая видимыми под микроскопом.",
+  "Неверно. Митохондрии и хлоропласты есть только у эукариотов. У прокариотов этих органоидов нет."
+];
+
+function checkQ(el, qId, isCorrect) {
+  if (quizAnswers[qId] !== undefined) return;
+  quizAnswers[qId] = isCorrect;
+  const opts = el.parentElement.querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.classList.add('disabled'));
+  el.classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) {
+    opts.forEach(o => { if (o.onclick.toString().includes('true')) o.classList.add('correct'); });
+  }
+  const qNum = parseInt(qId.replace('q',''));
+  const fb = document.getElementById('fb_' + qId);
+  fb.textContent = (isCorrect ? '✅ ' : '❌ ') + (isCorrect ? correctFeedback[qNum-1] : wrongFeedback[qNum-1]);
+  fb.className = 'quiz-feedback show ' + (isCorrect ? 'correct' : 'wrong');
+  if (Object.keys(quizAnswers).length === quizTotal) showResult();
+  updateProgress();
+}
+
+function showResult() {
+  const correct = Object.values(quizAnswers).filter(Boolean).length;
+  const banner = document.getElementById('resultBanner');
+  banner.classList.add('show');
+  const stars = correct >= 5 ? '⭐⭐⭐' : correct >= 3 ? '⭐⭐' : '⭐';
+  const titles = ['Нужно повторить материал!', 'Хороший результат!', 'Отлично!'];
+  const texts = [
+    `Вы ответили правильно на ${correct} из ${quizTotal}. Перечитайте теорию ещё раз.`,
+    `Вы ответили правильно на ${correct} из ${quizTotal}. Почти всё верно!`,
+    `Вы ответили правильно на все ${quizTotal} вопросов! Вы отлично усвоили материал.`
+  ];
+  const idx = correct >= 5 ? 2 : correct >= 3 ? 1 : 0;
+  document.getElementById('resultStars').textContent = stars;
+  document.getElementById('resultTitle').textContent = titles[idx];
+  document.getElementById('resultText').textContent = texts[idx];
+  banner.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+// ----- PROGRESS -----
+function updateProgress() {
+  const accOpen = document.querySelectorAll('.acc-body.open').length;
+  const totalAcc = document.querySelectorAll('.acc-item').length;
+  const stepsCompleted = completedSteps.size;
+  const quizAnswered = Object.keys(quizAnswers).length;
+  const total = totalAcc + 9 + 5; // accordions + steps + quiz
+  const done = accOpen + stepsCompleted + quizAnswered;
+  const pct = Math.min(100, Math.round(done / total * 100));
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = 'Прогресс: ' + pct + '%';
+}
+
+// ----- SCOPE MAG -----
+function setMag(scope, level) {
+  const btns = document.querySelectorAll('#tab0 .scope-btn');
+  btns.forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  const info = document.getElementById('scopeInfo1');
+  const msgs = {
+    'x40': 'Видны: группы бактерий и плёнка',
+    'x100': 'Видны: отдельные палочки и споры',
+    'x400': 'Видны: движение бактерий, жгутики, споры 🟡'
+  };
+  info.textContent = msgs[level] || '';
+
+  const svg = document.getElementById('scopeSVG1');
+  const bg = svg.querySelector('defs radialGradient stop');
+  if (level === 'x400') {
+    svg.setAttribute('viewBox', '80 80 80 80');
+  } else if (level === 'x100') {
+    svg.setAttribute('viewBox', '40 40 160 160');
+  } else {
+    svg.setAttribute('viewBox', '0 0 240 240');
+  }
+}
+</script>
+</body>
+</html>
